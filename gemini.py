@@ -1,22 +1,13 @@
-from dotenv import load_dotenv
-import os
+"""
+Clean diagnostic helper for Rail Madad AI Triage Engine.
+Uses the 3-node Gemini REST cascade and deterministic fallback without legacy SDK dependencies.
+"""
 
-# Load the .env file
-load_dotenv()
+from __future__ import annotations
 
-# Get the API key
-api_key = os.getenv('API_KEY')
+from api.services.ai_triage import get_cascade_status, triage_complaint_text
 
-import google.generativeai as genai
-
-# Configure the API key
-genai.configure(api_key=api_key)
-
-# Create a GenerativeModel instance
-model = genai.GenerativeModel('gemini-1.5-flash')
-
-# Generate content
-response = model.generate_content("What is Python?")
-print(response.text)
-
-
+if __name__ == "__main__":
+    print("Gemini Cascade Status:", get_cascade_status())
+    sample = triage_complaint_text("Mere B4 coach mein AC bilkul kaam nahi kar raha hai")
+    print("Sample Triage Output:", sample)

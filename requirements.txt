@@ -1,6 +1,9 @@
+fastapi
+uvicorn[standard]
+pydantic
+requests
 python-dotenv
-google-generativeai
-Flask
-flask-bcrypt
-pymongo
 Pillow
+python-multipart
+pytest
+httpx
