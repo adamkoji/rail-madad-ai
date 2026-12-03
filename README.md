@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🚆 Rail Madad AI
+# 🚆 Rail Madad
 
 ### Next-Generation Multimodal Railway Grievance Triage, Live PNR Routing & Station Dispatch Platform
 
