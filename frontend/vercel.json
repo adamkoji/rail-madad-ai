@@ -1,0 +1,10 @@
+{
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/cat_text", "destination": "/api/index.py" },
+    { "source": "/cat_img", "destination": "/api/index.py" },
+    { "source": "/add_complaint", "destination": "/api/index.py" },
+    { "source": "/status", "destination": "/api/index.py" },
+    { "source": "/save_changes", "destination": "/api/index.py" }
+  ]
+}

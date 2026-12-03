@@ -53,9 +53,7 @@ def _default_db_path() -> str:
         return env_path
     if os.name == "nt":
         return os.path.abspath("./rail_madad.db")
-    if os.path.exists("/tmp") and os.access("/tmp", os.W_OK):
-        return "/tmp/rail_madad.db"
-    return os.path.abspath("./rail_madad.db")
+    return "/tmp/rail_madad.db"
 
 
 SEED_PROFILES: List[Dict[str, Any]] = [

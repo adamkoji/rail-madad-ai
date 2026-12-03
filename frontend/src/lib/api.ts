@@ -23,9 +23,21 @@ import {
   UserProfile,
 } from "@/types/rail";
 
-export const API_BASE_URL: string = (
-  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000"
-).replace(/\/+$/, "");
+export function getApiBase(): string {
+  const configured = (process.env.NEXT_PUBLIC_API_URL || "").trim();
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host !== "localhost" && host !== "127.0.0.1") {
+      return "";
+    }
+  }
+  return "http://127.0.0.1:8000";
+}
+
+export const API_BASE_URL: string = getApiBase();
 
 export const FALLBACK_PROFILES: UserProfile[] = [
   {
@@ -265,7 +277,7 @@ const FALLBACK_PNR_MAP: Record<string, PnrInfo> = {
 
 export async function fetchAuthProfiles(): Promise<UserProfile[]> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/auth/profiles`, {
+    const res = await fetch(`${getApiBase()}/api/auth/profiles`, {
       cache: "no-store",
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -282,7 +294,7 @@ export async function loginWithProfile(
   payload: AuthLoginPayload
 ): Promise<UserProfile> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+    const res = await fetch(`${getApiBase()}/api/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -308,7 +320,7 @@ export async function loginWithProfile(
 
 export async function fetchTaxonomy(): Promise<TaxonomyResponse> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/taxonomy`, { cache: "no-store" });
+    const res = await fetch(`${getApiBase()}/api/taxonomy`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return (await res.json()) as TaxonomyResponse;
   } catch {
@@ -330,7 +342,7 @@ export async function fetchTaxonomy(): Promise<TaxonomyResponse> {
 export async function lookupPnr(pnr: string): Promise<PnrInfo> {
   const clean = pnr.replace(/\D/g, "") || "2458916302";
   try {
-    const res = await fetch(`${API_BASE_URL}/api/pnr/${encodeURIComponent(clean)}`, {
+    const res = await fetch(`${getApiBase()}/api/pnr/${encodeURIComponent(clean)}`, {
       cache: "no-store",
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -357,7 +369,7 @@ export async function triageText(
   signal?: AbortSignal
 ): Promise<TriageResult> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/triage/text`, {
+    const res = await fetch(`${getApiBase()}/api/triage/text`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, pnr }),
@@ -432,7 +444,7 @@ export async function triageImage(
       const formData = new FormData();
       formData.append("image", fileOrPreset.file);
       if (fileOrPreset.caption) formData.append("caption", fileOrPreset.caption);
-      const res = await fetch(`${API_BASE_URL}/api/triage/image`, {
+      const res = await fetch(`${getApiBase()}/api/triage/image`, {
         method: "POST",
         body: formData,
         signal,
@@ -440,7 +452,7 @@ export async function triageImage(
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return (await res.json()) as TriageResult;
     } else {
-      const res = await fetch(`${API_BASE_URL}/api/triage/image`, {
+      const res = await fetch(`${getApiBase()}/api/triage/image`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -473,7 +485,7 @@ export async function triageImage(
 export async function createComplaint(
   payload: CreateComplaintPayload
 ): Promise<CreateComplaintResponse> {
-  const res = await fetch(`${API_BASE_URL}/api/complaints`, {
+  const res = await fetch(`${getApiBase()}/api/complaints`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -500,7 +512,7 @@ export async function fetchComplaints(
     if (filters.email) params.set("email", filters.email);
   }
   const qs = params.toString();
-  const url = `${API_BASE_URL}/api/complaints${qs ? `?${qs}` : ""}`;
+  const url = `${getApiBase()}/api/complaints${qs ? `?${qs}` : ""}`;
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) {
     throw new Error(`Failed to fetch complaints: HTTP ${res.status}`);
@@ -514,7 +526,7 @@ export async function updateComplaint(
   patch: ComplaintPatchPayload
 ): Promise<ComplaintRecord> {
   const res = await fetch(
-    `${API_BASE_URL}/api/complaints/${encodeURIComponent(complaintId)}`,
+    `${getApiBase()}/api/complaints/${encodeURIComponent(complaintId)}`,
     {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -529,7 +541,7 @@ export async function updateComplaint(
 }
 
 export async function fetchAnalytics(): Promise<OperationsAnalytics> {
-  const res = await fetch(`${API_BASE_URL}/api/analytics`, { cache: "no-store" });
+  const res = await fetch(`${getApiBase()}/api/analytics`, { cache: "no-store" });
   if (!res.ok) {
     throw new Error(`Failed to load analytics: HTTP ${res.status}`);
   }
@@ -537,7 +549,7 @@ export async function fetchAnalytics(): Promise<OperationsAnalytics> {
 }
 
 export async function fetchHealth(): Promise<HealthStatusResponse> {
-  const res = await fetch(`${API_BASE_URL}/api/health`, { cache: "no-store" });
+  const res = await fetch(`${getApiBase()}/api/health`, { cache: "no-store" });
   if (!res.ok) {
     throw new Error(`Health check failed: HTTP ${res.status}`);
   }
