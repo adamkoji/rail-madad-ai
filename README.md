@@ -277,7 +277,7 @@ Because the FastAPI backend is lightweight (~45MB RAM, zero heavy ML runtimes) a
 1. Import this repository in **Vercel** and set **Root Directory** to `frontend`.
 2. Leave `NEXT_PUBLIC_API_URL` unset — the frontend automatically routes `/api/*` requests to the same-origin Vercel Python Serverless Function (`frontend/api/index.py`).
 3. *(Optional)* Add `GOOGLE_API_KEY` under **Project Settings → Environment Variables**.
-4. Click **Deploy** — live at [rail-madad-ai.vercel.app](https://rail-madad-ai.vercel.app)!
+4. Click **Deploy** — live at [rail-madad-ai.vercel.app](https://rail-madad-ai-omega.vercel.app/)!
 
 ### 4. Run via Docker Compose
 ```bash
