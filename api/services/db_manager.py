@@ -1,8 +1,9 @@
 """
 Indexed Relational SQL Database Engine for Rail Madad.
 Provides thread-safe SQLite operations with WAL mode, 3 normalized tables,
-5 explicit B-Tree composite indexes, Smart PNR resolution, Automated Coach
-Incident Clustering & SLA Escalation, and real-time operations analytics.
+5 explicit B-Tree composite indexes, 6 pre-seeded Passenger & Railway Officer
+profiles, Smart PNR resolution, Automated Coach Incident Clustering & SLA
+Escalation, and real-time operations analytics.
 """
 
 from __future__ import annotations
@@ -55,6 +56,100 @@ def _default_db_path() -> str:
     if os.path.exists("/tmp") and os.access("/tmp", os.W_OK):
         return "/tmp/rail_madad.db"
     return os.path.abspath("./rail_madad.db")
+
+
+SEED_PROFILES: List[Dict[str, Any]] = [
+    {
+        "id": "admin-1",
+        "name": "Vikram Rathore",
+        "username": "Vikram Rathore",
+        "email": "vikram.rathore@indianrail.gov.in",
+        "role": "admin",
+        "title": "Chief Controller · Central Dispatch",
+        "badge": "Ops Lead",
+        "division": "Northern Railway HQ",
+        "phone": "+91-9810011100",
+        "pnr": "",
+        "train_summary": "Central Operations Control · All Divisions",
+        "city": "New Delhi HQ",
+        "bio": "Manage live AI-triaged grievances across all trains, dispatch station staff, and monitor SLA compliance.",
+    },
+    {
+        "id": "admin-2",
+        "name": "Ananya Deshmukh",
+        "username": "Ananya Deshmukh",
+        "email": "ananya.ops@indianrail.gov.in",
+        "role": "admin",
+        "title": "Divisional Operations Officer",
+        "badge": "Control Desk",
+        "division": "Western & Kota Division",
+        "phone": "+91-9820022200",
+        "pnr": "",
+        "train_summary": "Western & Kota Divisional Control Desk",
+        "city": "Kota / Mumbai Division",
+        "bio": "Review coach incident clusters, override department routing, and verify station resolutions.",
+    },
+    {
+        "id": "usr-aarav",
+        "name": "Aarav Sharma",
+        "username": "Aarav Sharma",
+        "email": "aarav.sharma@email.com",
+        "role": "passenger",
+        "title": "Passenger · Coach B4, Berth 32",
+        "badge": "12951 Rajdhani · B4",
+        "division": "Western Railway",
+        "phone": "+91-9820112233",
+        "pnr": "2458916302",
+        "train_summary": "12951 Mumbai–New Delhi Rajdhani · Coach B4, Berth 32",
+        "city": "Mumbai -> New Delhi",
+        "bio": "Travelling in Coach B4 (12951 Rajdhani Express). Has active AC cooling & washroom water reports.",
+    },
+    {
+        "id": "usr-priya",
+        "name": "Priya Nair",
+        "username": "Priya Nair",
+        "email": "priya.nair@email.com",
+        "role": "passenger",
+        "title": "Passenger · Coach C7, Seat 14",
+        "badge": "22436 Vande Bharat · C7",
+        "division": "North Central Railway",
+        "phone": "+91-9811223344",
+        "pnr": "8642109573",
+        "train_summary": "22436 Vande Bharat Express · Coach C7, Seat 14",
+        "city": "New Delhi -> Varanasi",
+        "bio": "Travelling in Coach C7 (22436 Vande Bharat). Has catering overcharging & coach cleanliness reports.",
+    },
+    {
+        "id": "usr-rajesh",
+        "name": "Rajesh Kulkarni",
+        "username": "Rajesh Kulkarni",
+        "email": "rajesh.k@email.com",
+        "role": "passenger",
+        "title": "Passenger · Coach B4, Berth 34",
+        "badge": "12951 Rajdhani · B4",
+        "division": "Western Railway",
+        "phone": "+91-9845098450",
+        "pnr": "2458916302",
+        "train_summary": "12951 Mumbai–New Delhi Rajdhani · Coach B4, Berth 34",
+        "city": "Vadodara -> New Delhi",
+        "bio": "Senior citizen passenger in Coach B4 (12951 Rajdhani). Has critical medical & security assistance tickets.",
+    },
+    {
+        "id": "usr-kabir",
+        "name": "Kabir Verma",
+        "username": "Kabir Verma",
+        "email": "kabir.verma@email.com",
+        "role": "passenger",
+        "title": "Passenger · Coach C3, Seat 21",
+        "badge": "12002 Shatabdi · C3",
+        "division": "North Central Railway",
+        "phone": "+91-9876501234",
+        "pnr": "4190827364",
+        "train_summary": "12002 Bhopal Shatabdi Express · Coach C3, Seat 21",
+        "city": "New Delhi -> Agra Cantt",
+        "bio": "Travelling in Coach C3 (12002 Shatabdi Express). Has electrical charging point & punctuality reports.",
+    },
+]
 
 
 SEED_TRAINS: List[Dict[str, Any]] = [
@@ -166,10 +261,34 @@ class DatabaseManager:
                         username TEXT,
                         email TEXT UNIQUE,
                         role TEXT DEFAULT 'passenger',
+                        title TEXT,
+                        badge TEXT,
+                        division TEXT,
+                        phone TEXT,
+                        pnr TEXT,
+                        train_summary TEXT,
+                        city TEXT,
+                        bio TEXT,
                         created_at REAL
                     );
                     """
                 )
+
+                # Safely add extra profile columns if migrating an older users table
+                cur.execute("PRAGMA table_info('users');")
+                existing_user_cols = {r["name"] for r in cur.fetchall()}
+                for col_name in [
+                    "title",
+                    "badge",
+                    "division",
+                    "phone",
+                    "pnr",
+                    "train_summary",
+                    "city",
+                    "bio",
+                ]:
+                    if col_name not in existing_user_cols:
+                        cur.execute(f"ALTER TABLE users ADD COLUMN {col_name} TEXT;")
 
                 # 2. Trains (PNR context resolution) table
                 cur.execute(
@@ -270,18 +389,38 @@ class DatabaseManager:
         cur = conn.cursor()
         now = time.time()
 
-        # Seed default users
-        cur.execute("SELECT COUNT(*) AS cnt FROM users;")
-        if cur.fetchone()["cnt"] == 0:
-            users = [
-                ("usr-admin-01", "Divisional Control Officer", "control.room@indianrailways.gov.in", "admin", now - 86400),
-                ("usr-pass-01", "Aarav Sharma", "aarav.sharma@example.com", "passenger", now - 7200),
-                ("usr-pass-02", "Priya Nair", "priya.nair@example.com", "passenger", now - 5400),
-                ("usr-pass-03", "Rohan Verma", "rohan.verma@example.com", "passenger", now - 3600),
-            ]
-            cur.executemany(
-                "INSERT OR IGNORE INTO users (id, username, email, role, created_at) VALUES (?, ?, ?, ?, ?);",
-                users,
+        # Clean up any stale test-runner rows so seeded complaints stay crisp and realistic
+        cur.execute(
+            """
+            DELETE FROM complaints
+            WHERE passenger_name IN ('Test Passenger One', 'Test Passenger Two');
+            """
+        )
+
+        # Upsert all 6 pre-seeded profiles (2 Railway Officers + 4 Passengers)
+        for idx, p in enumerate(SEED_PROFILES):
+            cur.execute(
+                """
+                INSERT OR REPLACE INTO users (
+                    id, username, email, role, title, badge, division,
+                    phone, pnr, train_summary, city, bio, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                """,
+                (
+                    p["id"],
+                    p["username"],
+                    p["email"],
+                    p["role"],
+                    p["title"],
+                    p["badge"],
+                    p["division"],
+                    p["phone"],
+                    p["pnr"],
+                    p["train_summary"],
+                    p["city"],
+                    p["bio"],
+                    now - (86400 - idx * 3600),
+                ),
             )
 
         # Seed sample PNR records
@@ -307,308 +446,395 @@ class DatabaseManager:
                 ),
             )
 
-        # Seed 8 realistic initial complaints across Critical, High, Medium, and Low
-        cur.execute("SELECT COUNT(*) AS cnt FROM complaints;")
-        if cur.fetchone()["cnt"] == 0:
-            iso_now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M")
-            seed_complaints = [
-                {
-                    "complaint_id": "cmp-seed-001",
-                    "ticket_code": "RM-2026-1001",
-                    "user_id": "usr-pass-01",
-                    "passenger_name": "Rajesh Kulkarni",
-                    "email": "rajesh.k@example.com",
-                    "phone": "+91-9820112233",
-                    "pnr": "2458916302",
-                    "train_number": "12951",
-                    "train_name": "Mumbai-New Delhi Rajdhani Express",
-                    "coach": "B4",
-                    "berth": "32 (Lower)",
-                    "next_station": "Kota Jn (KOTA)",
-                    "incident_date_time": iso_now,
-                    "category_type": "Medical Assistance",
-                    "sub_type": "Medical Assistance",
-                    "description": "Senior citizen passenger on berth 32 experiencing acute chest pain and breathlessness. Urgent railway doctor required at Kota Jn.",
-                    "ai_summary": "Critical cardiac medical emergency in Coach B4 Berth 32; dispatch railway medical team at Kota Jn immediately.",
-                    "severity": "critical",
-                    "severity_rank": 1,
-                    "department": "Medical",
-                    "status": 0,
-                    "status_label": "Pending",
-                    "sla_minutes": 15,
-                    "ai_confidence": 0.98,
-                    "ai_source": "gemini-3.6-flash",
-                    "cluster_id": "CLUST-12951-B4-MED",
-                    "upvotes": 1,
-                    "has_image": 0,
-                    "image_analysis": "",
-                    "admin_notes": "Alerted Kota Jn Railway Hospital rapid response unit.",
-                    "created_at": now - 420,
-                    "updated_at": now - 420,
-                },
-                {
-                    "complaint_id": "cmp-seed-002",
-                    "ticket_code": "RM-2026-1002",
-                    "user_id": "usr-pass-02",
-                    "passenger_name": "Sneha Deshmukh",
-                    "email": "sneha.d@example.com",
-                    "phone": "+91-9811445566",
-                    "pnr": "6729401835",
-                    "train_number": "12627",
-                    "train_name": "Karnataka Superfast Express",
-                    "coach": "S4",
-                    "berth": "45 (Middle)",
-                    "next_station": "Daund Jn (DD)",
-                    "incident_date_time": iso_now,
-                    "category_type": "Security",
-                    "sub_type": "Theft of Passengers Belongings/Snatching",
-                    "description": "Unknown person snatched black laptop backpack near S4 doorway during slow movement outside station.",
-                    "ai_summary": "Theft/snatching of passenger laptop backpack reported near Coach S4 doorway; RPF escort intervention required.",
-                    "severity": "high",
-                    "severity_rank": 2,
-                    "department": "Security",
-                    "status": 1,
-                    "status_label": "Approved / Dispatched",
-                    "sla_minutes": 30,
-                    "ai_confidence": 0.96,
-                    "ai_source": "gemini-3.6-flash",
-                    "cluster_id": "CLUST-12627-S4-SEC",
-                    "upvotes": 1,
-                    "has_image": 0,
-                    "image_analysis": "",
-                    "admin_notes": "RPF on-board escort team dispatched to Coach S4.",
-                    "created_at": now - 960,
-                    "updated_at": now - 600,
-                },
-                {
-                    "complaint_id": "cmp-seed-003",
-                    "ticket_code": "RM-2026-1003",
-                    "user_id": "usr-pass-03",
-                    "passenger_name": "Vikramaditya Singh",
-                    "email": "vikram.s@example.com",
-                    "phone": "+91-9876501234",
-                    "pnr": "2458916302",
-                    "train_number": "12951",
-                    "train_name": "Mumbai-New Delhi Rajdhani Express",
-                    "coach": "B4",
-                    "berth": "18 (Upper)",
-                    "next_station": "Kota Jn (KOTA)",
-                    "incident_date_time": iso_now,
-                    "category_type": "Electrical Equipment",
-                    "sub_type": "Air Conditioner",
-                    "description": "Mere B4 coach mein AC bilkul kaam nahi kar raha hai, suffocation ho rahi hai pichle 1 ghante se.",
-                    "ai_summary": "Complete HVAC air-conditioning failure in Coach B4 causing passenger suffocation; escalated via multi-passenger coach cluster.",
-                    "severity": "high",
-                    "severity_rank": 2,
-                    "department": "Electrical Engineering",
-                    "status": 0,
-                    "status_label": "Pending",
-                    "sla_minutes": 30,
-                    "ai_confidence": 0.95,
-                    "ai_source": "gemini-3.6-flash",
-                    "cluster_id": "CLUST-12951-B4-ELEC",
-                    "upvotes": 3,
-                    "has_image": 0,
-                    "image_analysis": "",
-                    "admin_notes": "Clustered 3 duplicate reports from Coach B4; auto-escalated to High priority.",
-                    "created_at": now - 1500,
-                    "updated_at": now - 900,
-                },
-                {
-                    "complaint_id": "cmp-seed-004",
-                    "ticket_code": "RM-2026-1004",
-                    "user_id": "usr-pass-01",
-                    "passenger_name": "Ananya Chatterjee",
-                    "email": "ananya.c@example.com",
-                    "phone": "+91-9830223344",
-                    "pnr": "8642109573",
-                    "train_number": "22436",
-                    "train_name": "New Delhi-Varanasi Vande Bharat Express",
-                    "coach": "C7",
-                    "berth": "14 (Window)",
-                    "next_station": "Kanpur Central (CNB)",
-                    "incident_date_time": iso_now,
-                    "category_type": "Coach - Cleanliness",
-                    "sub_type": "Toilet",
-                    "description": "Bio-vacuum washroom in Coach C7 is clogged and water is overflowing onto the vestibule floor.",
-                    "ai_summary": "Washroom clogging and floor overflow in Coach C7; On-Board Housekeeping Services (OBHS) alerted.",
-                    "severity": "medium",
-                    "severity_rank": 3,
-                    "department": "Cleaning Services",
-                    "status": 1,
-                    "status_label": "Approved / Dispatched",
-                    "sla_minutes": 60,
-                    "ai_confidence": 0.94,
-                    "ai_source": "gemini-3.6-flash",
-                    "cluster_id": "CLUST-22436-C7-CLN",
-                    "upvotes": 2,
-                    "has_image": 1,
-                    "image_analysis": "Multimodal vision detected wet washroom floor and overflowing basin.",
-                    "admin_notes": "OBHS attendant assigned with disinfectant kit.",
-                    "created_at": now - 2100,
-                    "updated_at": now - 1200,
-                },
-                {
-                    "complaint_id": "cmp-seed-005",
-                    "ticket_code": "RM-2026-1005",
-                    "user_id": "usr-pass-02",
-                    "passenger_name": "Mohammed Irfan",
-                    "email": "irfan.m@example.com",
-                    "phone": "+91-9444112299",
-                    "pnr": "5301948276",
-                    "train_number": "12301",
-                    "train_name": "Howrah-New Delhi Rajdhani Express",
-                    "coach": "A2",
-                    "berth": "09 (Upper)",
-                    "next_station": "Pt. DD Upadhyaya Jn (DDU)",
-                    "incident_date_time": iso_now,
-                    "category_type": "Water Availability",
-                    "sub_type": "Toilet",
-                    "description": "Coach A2 ke dono washrooms aur washbasin mein paani khatam ho gaya hai. Tank refill karwaiye.",
-                    "ai_summary": "Complete water depletion in Coach A2 toilets and washbasins; emergency watering scheduled at DDU Jn.",
-                    "severity": "medium",
-                    "severity_rank": 3,
-                    "department": "Facilities Management",
-                    "status": 0,
-                    "status_label": "Pending",
-                    "sla_minutes": 60,
-                    "ai_confidence": 0.93,
-                    "ai_source": "gemini-3.6-flash",
-                    "cluster_id": "CLUST-12301-A2-WTR",
-                    "upvotes": 2,
-                    "has_image": 0,
-                    "image_analysis": "",
-                    "admin_notes": "Carriage watering point at DDU Jn notified.",
-                    "created_at": now - 2700,
-                    "updated_at": now - 2000,
-                },
-                {
-                    "complaint_id": "cmp-seed-006",
-                    "ticket_code": "RM-2026-1006",
-                    "user_id": "usr-pass-03",
-                    "passenger_name": "Karthik Subramanian",
-                    "email": "karthik.s@example.com",
-                    "phone": "+91-9840998877",
-                    "pnr": "4190827364",
-                    "train_number": "12002",
-                    "train_name": "New Delhi-Rani Kamalapati Shatabdi Express",
-                    "coach": "C3",
-                    "berth": "21 (Aisle)",
-                    "next_station": "Agra Cantt (AGC)",
-                    "incident_date_time": iso_now,
-                    "category_type": "Catering & Vending Services",
-                    "sub_type": "Overcharging",
-                    "description": "Pantry vendor charging Rs 25 for Rail Neer water bottle instead of official MRP Rs 15 and refusing bill.",
-                    "ai_summary": "Pantry vendor overcharging above MRP for Rail Neer water bottle without issuing invoice in Coach C3.",
-                    "severity": "medium",
-                    "severity_rank": 3,
-                    "department": "Catering",
-                    "status": 3,
-                    "status_label": "Resolved",
-                    "sla_minutes": 60,
-                    "ai_confidence": 0.95,
-                    "ai_source": "gemini-3.6-flash",
-                    "cluster_id": "CLUST-12002-C3-CAT",
-                    "upvotes": 1,
-                    "has_image": 0,
-                    "image_analysis": "",
-                    "admin_notes": "IRCTC Catering Supervisor fined vendor and refunded excess amount.",
-                    "created_at": now - 3600,
-                    "updated_at": now - 1800,
-                },
-                {
-                    "complaint_id": "cmp-seed-007",
-                    "ticket_code": "RM-2026-1007",
-                    "user_id": "usr-pass-01",
-                    "passenger_name": "Deepak Malhotra",
-                    "email": "deepak.m@example.com",
-                    "phone": "+91-9818009900",
-                    "pnr": "9182736450",
-                    "train_number": "12259",
-                    "train_name": "Sealdah-Bikaner AC Duronto Express",
-                    "coach": "B6",
-                    "berth": "19 (Side Lower)",
-                    "next_station": "Prayagraj Jn (PRYJ)",
-                    "incident_date_time": iso_now,
-                    "category_type": "Bed Roll",
-                    "sub_type": "Dirty/Torn",
-                    "description": "Provided bedsheet and pillow cover in B6 berth 19 have visible stains and are torn at the edges.",
-                    "ai_summary": "Stained and torn linen bedroll issued on Coach B6 Berth 19; replacement requested from coach attendant.",
-                    "severity": "low",
-                    "severity_rank": 4,
-                    "department": "Services",
-                    "status": 3,
-                    "status_label": "Resolved",
-                    "sla_minutes": 120,
-                    "ai_confidence": 0.92,
-                    "ai_source": "gemini-3.6-flash",
-                    "cluster_id": "CLUST-12259-B6-BED",
-                    "upvotes": 1,
-                    "has_image": 1,
-                    "image_analysis": "Detected stained white fabric linen on train berth.",
-                    "admin_notes": "Fresh sealed bedroll kit delivered by coach attendant.",
-                    "created_at": now - 4800,
-                    "updated_at": now - 2400,
-                },
-                {
-                    "complaint_id": "cmp-seed-008",
-                    "ticket_code": "RM-2026-1008",
-                    "user_id": "usr-pass-02",
-                    "passenger_name": "Meera Krishnan",
-                    "email": "meera.k@example.com",
-                    "phone": "+91-9899776655",
-                    "pnr": "6729401835",
-                    "train_number": "12627",
-                    "train_name": "Karnataka Superfast Express",
-                    "coach": "S4",
-                    "berth": "12 (Lower)",
-                    "next_station": "Daund Jn (DD)",
-                    "incident_date_time": iso_now,
-                    "category_type": "Punctuality",
-                    "sub_type": "NTES APP",
-                    "description": "Train running delayed by 45 minutes and NTES live status has not updated since last junction.",
-                    "ai_summary": "Delay and stale NTES arrival telemetry reported for 12627 Karnataka Express approaching Daund Jn.",
-                    "severity": "low",
-                    "severity_rank": 4,
-                    "department": "Operations",
-                    "status": 0,
-                    "status_label": "Pending",
-                    "sla_minutes": 120,
-                    "ai_confidence": 0.90,
-                    "ai_source": "gemini-3.6-flash",
-                    "cluster_id": "CLUST-12627-S4-PUNC",
-                    "upvotes": 1,
-                    "has_image": 0,
-                    "image_analysis": "",
-                    "admin_notes": "Forwarded to Divisional Section Controller for COA sync.",
-                    "created_at": now - 5400,
-                    "updated_at": now - 5400,
-                },
-            ]
+        # Seed 8 realistic initial complaints linked to the 4 specific passengers (2 per passenger)
+        iso_now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M")
+        seed_complaints = [
+            # Rajesh Kulkarni (usr-rajesh, PNR 2458916302) -> Medical + Security
+            {
+                "complaint_id": "cmp-seed-001",
+                "ticket_code": "RM-2026-1001",
+                "user_id": "usr-rajesh",
+                "passenger_name": "Rajesh Kulkarni",
+                "email": "rajesh.k@email.com",
+                "phone": "+91-9845098450",
+                "pnr": "2458916302",
+                "train_number": "12951",
+                "train_name": "Mumbai-New Delhi Rajdhani Express",
+                "coach": "B4",
+                "berth": "34 (Lower)",
+                "next_station": "Kota Jn (KOTA)",
+                "incident_date_time": iso_now,
+                "category_type": "Medical Assistance",
+                "sub_type": "Medical Assistance",
+                "description": "Senior citizen passenger on berth 34 experiencing acute chest pain and breathlessness. Urgent railway doctor required at Kota Jn.",
+                "ai_summary": "Critical cardiac medical emergency in Coach B4 Berth 34; dispatch railway medical team at Kota Jn immediately.",
+                "severity": "critical",
+                "severity_rank": 1,
+                "department": "Medical",
+                "status": 0,
+                "status_label": "Pending",
+                "sla_minutes": 15,
+                "ai_confidence": 0.98,
+                "ai_source": "gemini-3.6-flash",
+                "cluster_id": "CLUST-12951-B4-MED",
+                "upvotes": 1,
+                "has_image": 0,
+                "image_analysis": "",
+                "admin_notes": "Alerted Kota Jn Railway Hospital rapid response unit.",
+                "created_at": now - 420,
+                "updated_at": now - 420,
+            },
+            {
+                "complaint_id": "cmp-seed-002",
+                "ticket_code": "RM-2026-1002",
+                "user_id": "usr-rajesh",
+                "passenger_name": "Rajesh Kulkarni",
+                "email": "rajesh.k@email.com",
+                "phone": "+91-9845098450",
+                "pnr": "2458916302",
+                "train_number": "12951",
+                "train_name": "Mumbai-New Delhi Rajdhani Express",
+                "coach": "B4",
+                "berth": "34 (Lower)",
+                "next_station": "Kota Jn (KOTA)",
+                "incident_date_time": iso_now,
+                "category_type": "Security",
+                "sub_type": "Theft of Passengers Belongings/Snatching",
+                "description": "Unknown person attempted to snatch handbag near Coach B4 vestibule doorway during slow signal halt.",
+                "ai_summary": "Attempted bag snatching reported near Coach B4 doorway; RPF escort squad dispatched.",
+                "severity": "high",
+                "severity_rank": 2,
+                "department": "Security",
+                "status": 1,
+                "status_label": "Approved / Dispatched",
+                "sla_minutes": 30,
+                "ai_confidence": 0.96,
+                "ai_source": "gemini-3.6-flash",
+                "cluster_id": "CLUST-12951-B4-SEC",
+                "upvotes": 1,
+                "has_image": 0,
+                "image_analysis": "",
+                "admin_notes": "RPF on-board escort team patrolling Coach B4.",
+                "created_at": now - 960,
+                "updated_at": now - 600,
+            },
+            # Aarav Sharma (usr-aarav, PNR 2458916302) -> AC Cooling + Water Availability
+            {
+                "complaint_id": "cmp-seed-003",
+                "ticket_code": "RM-2026-1003",
+                "user_id": "usr-aarav",
+                "passenger_name": "Aarav Sharma",
+                "email": "aarav.sharma@email.com",
+                "phone": "+91-9820112233",
+                "pnr": "2458916302",
+                "train_number": "12951",
+                "train_name": "Mumbai-New Delhi Rajdhani Express",
+                "coach": "B4",
+                "berth": "32 (Lower)",
+                "next_station": "Kota Jn (KOTA)",
+                "incident_date_time": iso_now,
+                "category_type": "Electrical Equipment",
+                "sub_type": "Air Conditioner",
+                "description": "Mere B4 coach mein AC bilkul kaam nahi kar raha hai, suffocation ho rahi hai pichle 1 ghante se.",
+                "ai_summary": "Complete HVAC air-conditioning failure in Coach B4 causing passenger suffocation; escalated via multi-passenger coach cluster.",
+                "severity": "high",
+                "severity_rank": 2,
+                "department": "Electrical Engineering",
+                "status": 0,
+                "status_label": "Pending",
+                "sla_minutes": 30,
+                "ai_confidence": 0.95,
+                "ai_source": "gemini-3.6-flash",
+                "cluster_id": "CLUST-12951-B4-ELEC",
+                "upvotes": 3,
+                "has_image": 0,
+                "image_analysis": "",
+                "admin_notes": "Clustered 3 duplicate reports from Coach B4; auto-escalated to High priority.",
+                "created_at": now - 1500,
+                "updated_at": now - 900,
+            },
+            {
+                "complaint_id": "cmp-seed-005",
+                "ticket_code": "RM-2026-1005",
+                "user_id": "usr-aarav",
+                "passenger_name": "Aarav Sharma",
+                "email": "aarav.sharma@email.com",
+                "phone": "+91-9820112233",
+                "pnr": "2458916302",
+                "train_number": "12951",
+                "train_name": "Mumbai-New Delhi Rajdhani Express",
+                "coach": "B4",
+                "berth": "32 (Lower)",
+                "next_station": "Kota Jn (KOTA)",
+                "incident_date_time": iso_now,
+                "category_type": "Water Availability",
+                "sub_type": "Toilet",
+                "description": "Coach B4 ke washroom aur washbasin mein paani khatam ho gaya hai. Kota Jn par tank refill karwaiye.",
+                "ai_summary": "Complete water depletion in Coach B4 washrooms; emergency carriage watering scheduled at Kota Jn.",
+                "severity": "medium",
+                "severity_rank": 3,
+                "department": "Facilities Management",
+                "status": 1,
+                "status_label": "Approved / Dispatched",
+                "sla_minutes": 60,
+                "ai_confidence": 0.93,
+                "ai_source": "gemini-3.6-flash",
+                "cluster_id": "CLUST-12951-B4-WTR",
+                "upvotes": 2,
+                "has_image": 0,
+                "image_analysis": "",
+                "admin_notes": "Carriage watering point at Kota Jn notified.",
+                "created_at": now - 2700,
+                "updated_at": now - 2000,
+            },
+            # Priya Nair (usr-priya, PNR 8642109573) -> Cleanliness + Catering Overcharging
+            {
+                "complaint_id": "cmp-seed-004",
+                "ticket_code": "RM-2026-1004",
+                "user_id": "usr-priya",
+                "passenger_name": "Priya Nair",
+                "email": "priya.nair@email.com",
+                "phone": "+91-9811223344",
+                "pnr": "8642109573",
+                "train_number": "22436",
+                "train_name": "New Delhi-Varanasi Vande Bharat Express",
+                "coach": "C7",
+                "berth": "14 (Window)",
+                "next_station": "Kanpur Central (CNB)",
+                "incident_date_time": iso_now,
+                "category_type": "Coach - Cleanliness",
+                "sub_type": "Toilet",
+                "description": "Bio-vacuum washroom in Coach C7 is clogged and water is overflowing onto the vestibule floor.",
+                "ai_summary": "Washroom clogging and floor overflow in Coach C7; On-Board Housekeeping Services (OBHS) alerted.",
+                "severity": "medium",
+                "severity_rank": 3,
+                "department": "Cleaning Services",
+                "status": 1,
+                "status_label": "Approved / Dispatched",
+                "sla_minutes": 60,
+                "ai_confidence": 0.94,
+                "ai_source": "gemini-3.6-flash",
+                "cluster_id": "CLUST-22436-C7-CLN",
+                "upvotes": 2,
+                "has_image": 1,
+                "image_analysis": "Multimodal vision detected wet washroom floor and overflowing basin.",
+                "admin_notes": "OBHS attendant assigned with disinfectant kit.",
+                "created_at": now - 2100,
+                "updated_at": now - 1200,
+            },
+            {
+                "complaint_id": "cmp-seed-006",
+                "ticket_code": "RM-2026-1006",
+                "user_id": "usr-priya",
+                "passenger_name": "Priya Nair",
+                "email": "priya.nair@email.com",
+                "phone": "+91-9811223344",
+                "pnr": "8642109573",
+                "train_number": "22436",
+                "train_name": "New Delhi-Varanasi Vande Bharat Express",
+                "coach": "C7",
+                "berth": "14 (Window)",
+                "next_station": "Kanpur Central (CNB)",
+                "incident_date_time": iso_now,
+                "category_type": "Catering & Vending Services",
+                "sub_type": "Overcharging",
+                "description": "On-board pantry vendor charging Rs 25 for Rail Neer water bottle instead of official MRP Rs 15 and refusing bill.",
+                "ai_summary": "Vendor overcharging above MRP for packaged water without invoice in Coach C7.",
+                "severity": "medium",
+                "severity_rank": 3,
+                "department": "Catering",
+                "status": 3,
+                "status_label": "Resolved",
+                "sla_minutes": 60,
+                "ai_confidence": 0.95,
+                "ai_source": "gemini-3.6-flash",
+                "cluster_id": "CLUST-22436-C7-CAT",
+                "upvotes": 1,
+                "has_image": 0,
+                "image_analysis": "",
+                "admin_notes": "IRCTC Catering Supervisor fined vendor and refunded excess amount.",
+                "created_at": now - 3600,
+                "updated_at": now - 1800,
+            },
+            # Kabir Verma (usr-kabir, PNR 4190827364) -> Charging Point + Punctuality
+            {
+                "complaint_id": "cmp-seed-007",
+                "ticket_code": "RM-2026-1007",
+                "user_id": "usr-kabir",
+                "passenger_name": "Kabir Verma",
+                "email": "kabir.verma@email.com",
+                "phone": "+91-9876501234",
+                "pnr": "4190827364",
+                "train_number": "12002",
+                "train_name": "New Delhi-Rani Kamalapati Shatabdi Express",
+                "coach": "C3",
+                "berth": "21 (Aisle)",
+                "next_station": "Agra Cantt (AGC)",
+                "incident_date_time": iso_now,
+                "category_type": "Electrical Equipment",
+                "sub_type": "Charging Points",
+                "description": "Laptop and mobile charging socket at Coach C3 Seat 21 has no power supply since departure from New Delhi.",
+                "ai_summary": "Dead 230V charging socket row at Coach C3 Seat 21; train electrical staff alerted to reset circuit breaker.",
+                "severity": "low",
+                "severity_rank": 4,
+                "department": "Electrical Engineering",
+                "status": 3,
+                "status_label": "Resolved",
+                "sla_minutes": 120,
+                "ai_confidence": 0.92,
+                "ai_source": "gemini-3.6-flash",
+                "cluster_id": "CLUST-12002-C3-CHG",
+                "upvotes": 1,
+                "has_image": 0,
+                "image_analysis": "",
+                "admin_notes": "Escort electrician restored C3 distribution fuse.",
+                "created_at": now - 4800,
+                "updated_at": now - 2400,
+            },
+            {
+                "complaint_id": "cmp-seed-008",
+                "ticket_code": "RM-2026-1008",
+                "user_id": "usr-kabir",
+                "passenger_name": "Kabir Verma",
+                "email": "kabir.verma@email.com",
+                "phone": "+91-9876501234",
+                "pnr": "4190827364",
+                "train_number": "12002",
+                "train_name": "New Delhi-Rani Kamalapati Shatabdi Express",
+                "coach": "C3",
+                "berth": "21 (Aisle)",
+                "next_station": "Agra Cantt (AGC)",
+                "incident_date_time": iso_now,
+                "category_type": "Punctuality",
+                "sub_type": "NTES APP",
+                "description": "Train halted outside Mathura signal for 25 minutes and NTES live ETA for Agra Cantt has not refreshed.",
+                "ai_summary": "Unscheduled signal halt and stale NTES arrival telemetry reported for 12002 Shatabdi approaching Agra Cantt.",
+                "severity": "low",
+                "severity_rank": 4,
+                "department": "Operations",
+                "status": 0,
+                "status_label": "Pending",
+                "sla_minutes": 120,
+                "ai_confidence": 0.90,
+                "ai_source": "gemini-3.6-flash",
+                "cluster_id": "CLUST-12002-C3-PUNC",
+                "upvotes": 1,
+                "has_image": 0,
+                "image_analysis": "",
+                "admin_notes": "Forwarded to Agra Divisional Section Controller for COA sync.",
+                "created_at": now - 5400,
+                "updated_at": now - 5400,
+            },
+        ]
 
-            for c in seed_complaints:
-                cur.execute(
-                    """
-                    INSERT OR IGNORE INTO complaints (
-                        complaint_id, ticket_code, user_id, passenger_name, email, phone,
-                        pnr, train_number, train_name, coach, berth, next_station,
-                        incident_date_time, category_type, sub_type, description, ai_summary,
-                        severity, severity_rank, department, status, status_label,
-                        sla_minutes, ai_confidence, ai_source, cluster_id, upvotes,
-                        has_image, image_analysis, admin_notes, created_at, updated_at
-                    ) VALUES (
-                        :complaint_id, :ticket_code, :user_id, :passenger_name, :email, :phone,
-                        :pnr, :train_number, :train_name, :coach, :berth, :next_station,
-                        :incident_date_time, :category_type, :sub_type, :description, :ai_summary,
-                        :severity, :severity_rank, :department, :status, :status_label,
-                        :sla_minutes, :ai_confidence, :ai_source, :cluster_id, :upvotes,
-                        :has_image, :image_analysis, :admin_notes, :created_at, :updated_at
-                    );
-                    """,
-                    c,
-                )
+        for c in seed_complaints:
+            cur.execute(
+                """
+                INSERT OR REPLACE INTO complaints (
+                    complaint_id, ticket_code, user_id, passenger_name, email, phone,
+                    pnr, train_number, train_name, coach, berth, next_station,
+                    incident_date_time, category_type, sub_type, description, ai_summary,
+                    severity, severity_rank, department, status, status_label,
+                    sla_minutes, ai_confidence, ai_source, cluster_id, upvotes,
+                    has_image, image_analysis, admin_notes, created_at, updated_at
+                ) VALUES (
+                    :complaint_id, :ticket_code, :user_id, :passenger_name, :email, :phone,
+                    :pnr, :train_number, :train_name, :coach, :berth, :next_station,
+                    :incident_date_time, :category_type, :sub_type, :description, :ai_summary,
+                    :severity, :severity_rank, :department, :status, :status_label,
+                    :sla_minutes, :ai_confidence, :ai_source, :cluster_id, :upvotes,
+                    :has_image, :image_analysis, :admin_notes, :created_at, :updated_at
+                );
+                """,
+                c,
+            )
 
         conn.commit()
+
+    def list_profiles(self) -> List[Dict[str, Any]]:
+        """Returns all pre-seeded Passenger and Admin Officer profiles with active ticket counts."""
+        with self._lock:
+            conn = self._get_connection()
+            try:
+                cur = conn.cursor()
+                cur.execute(
+                    "SELECT user_id, email, COUNT(*) AS cnt FROM complaints GROUP BY user_id, email;"
+                )
+                counts_by_id: Dict[str, int] = {}
+                counts_by_email: Dict[str, int] = {}
+                for row in cur.fetchall():
+                    uid = str(row["user_id"] or "")
+                    em = str(row["email"] or "").lower()
+                    c = int(row["cnt"] or 0)
+                    if uid:
+                        counts_by_id[uid] = counts_by_id.get(uid, 0) + c
+                    if em:
+                        counts_by_email[em] = counts_by_email.get(em, 0) + c
+
+                cur.execute("SELECT COUNT(*) AS total FROM complaints;")
+                total_all = int(cur.fetchone()["total"])
+
+                profiles: List[Dict[str, Any]] = []
+                for p in SEED_PROFILES:
+                    item = dict(p)
+                    if item["role"] == "admin":
+                        item["ticket_count"] = total_all
+                    else:
+                        item["ticket_count"] = max(
+                            counts_by_id.get(item["id"], 0),
+                            counts_by_email.get(item["email"].lower(), 0),
+                        )
+                    profiles.append(item)
+                return profiles
+            finally:
+                conn.close()
+
+    def authenticate_profile(
+        self,
+        email: Optional[str] = None,
+        profile_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Authenticates by profile_id or email across the 6 pre-seeded profiles or synthesizes a clean passenger session."""
+        profiles = self.list_profiles()
+        if profile_id:
+            for p in profiles:
+                if p["id"].lower() == profile_id.strip().lower():
+                    return p
+
+        if email:
+            clean_email = email.strip().lower()
+            for p in profiles:
+                if p["email"].lower() == clean_email:
+                    return p
+
+            # Custom email entered -> check if admin domain or passenger
+            is_admin = "indianrail" in clean_email or "admin" in clean_email or "control" in clean_email
+            if is_admin:
+                return profiles[0]
+
+            local_name = clean_email.split("@")[0].replace(".", " ").title() or "Guest Passenger"
+            return {
+                "id": f"usr-{hashlib.md5(clean_email.encode('utf-8')).hexdigest()[:6]}",
+                "name": local_name,
+                "username": local_name,
+                "email": clean_email,
+                "role": "passenger",
+                "title": "Passenger · Coach B4, Berth 32",
+                "badge": "12951 Rajdhani · B4",
+                "division": "Western Railway",
+                "phone": "+91-9820112233",
+                "pnr": "2458916302",
+                "train_summary": "12951 Mumbai–New Delhi Rajdhani · Coach B4, Berth 32",
+                "city": "Mumbai -> New Delhi",
+                "bio": "Active passenger session linked to PNR 2458916302.",
+                "ticket_count": 2,
+            }
+
+        # Default to Aarav Sharma
+        for p in profiles:
+            if p["id"] == "usr-aarav":
+                return p
+        return profiles[0]
 
     def resolve_pnr(self, pnr: str) -> Dict[str, Any]:
         """Resolves a 10-digit PNR from the database or generates a deterministic realistic train context."""
@@ -628,7 +854,6 @@ class DatabaseManager:
                     result["source"] = "CRIS_PNR_INDEX"
                     return result
 
-                # Deterministic fallback generator for any 10-digit PNR
                 digest = int(hashlib.sha256(clean_pnr.encode("utf-8")).hexdigest()[:8], 16)
                 fallback_trains = [
                     ("12953", "August Kranti Tejas Rajdhani Express", "Mumbai Central -> Hazrat Nizamuddin", "Vadodara Jn", "Ratlam Jn", "Western Railway"),
@@ -708,7 +933,6 @@ class DatabaseManager:
                         }
                     )
 
-                # Measure indexed query latency
                 t0 = time.perf_counter()
                 cur.execute(
                     """
@@ -785,7 +1009,6 @@ class DatabaseManager:
                 status = int(payload.get("status", 0))
                 status_label = STATUS_LABEL_MAP.get(status, "Pending")
 
-                # Automated Coach Incident Clustering using idx_complaints_pnr_train_coach
                 cur.execute(
                     """
                     SELECT complaint_id, cluster_id, upvotes, severity, severity_rank
@@ -804,7 +1027,6 @@ class DatabaseManager:
                     cluster_id = existing_cluster_row["cluster_id"] or f"CLUST-{train_number}-{coach}-{uuid.uuid4().hex[:4].upper()}"
                     new_upvotes = int(existing_cluster_row["upvotes"] or 1) + 1
 
-                    # Auto-escalate severity if upvotes >= 2
                     min_rank = min(severity_rank, int(existing_cluster_row["severity_rank"] or 3))
                     if new_upvotes >= 2 and min_rank > 1:
                         escalated_rank = max(1, min_rank - 1)
@@ -814,7 +1036,6 @@ class DatabaseManager:
                     severity_rank = escalated_rank
                     severity = RANK_SEVERITY_MAP[severity_rank]
 
-                    # Update existing complaints in the same cluster
                     cur.execute(
                         """
                         UPDATE complaints
@@ -844,13 +1065,31 @@ class DatabaseManager:
                 complaint_id = str(payload.get("complaint_id") or f"cmp-{uuid.uuid4().hex[:12]}")
                 ticket_code = str(payload.get("ticket_code") or f"RM-2026-{int(now * 1000) % 900000 + 100000}")
 
+                # Match user_id from SEED_PROFILES if email or name matches
+                user_id = str(payload.get("user_id") or "").strip()
+                email_val = str(payload.get("email") or "").strip()
+                passenger_name = str(payload.get("passenger_name") or payload.get("name") or "Aarav Sharma").strip()
+                if not user_id:
+                    for p in SEED_PROFILES:
+                        if (email_val and p["email"].lower() == email_val.lower()) or (
+                            p["name"].lower() == passenger_name.lower()
+                        ):
+                            user_id = p["id"]
+                            if not email_val:
+                                email_val = p["email"]
+                            break
+                if not user_id:
+                    user_id = "usr-aarav"
+                if not email_val:
+                    email_val = "aarav.sharma@email.com"
+
                 record = {
                     "complaint_id": complaint_id,
                     "ticket_code": ticket_code,
-                    "user_id": str(payload.get("user_id") or "usr-pass-01"),
-                    "passenger_name": str(payload.get("passenger_name") or payload.get("name") or "Anonymous Passenger"),
-                    "email": str(payload.get("email") or "passenger@indianrailways.gov.in"),
-                    "phone": str(payload.get("phone") or "+91-9800000000"),
+                    "user_id": user_id,
+                    "passenger_name": passenger_name,
+                    "email": email_val,
+                    "phone": str(payload.get("phone") or "+91-9820112233"),
                     "pnr": pnr_ctx["pnr"],
                     "train_number": train_number,
                     "train_name": train_name,
@@ -912,7 +1151,6 @@ class DatabaseManager:
                 )
                 conn.commit()
                 record["clustered"] = clustered
-                # Backward-compatible field aliases for legacy templates/clients
                 record["type"] = record["category_type"]
                 record["message"] = record["description"]
                 record["name"] = record["passenger_name"]
@@ -927,6 +1165,8 @@ class DatabaseManager:
         department: Optional[str] = None,
         category_type: Optional[str] = None,
         search: Optional[str] = None,
+        user_id: Optional[str] = None,
+        email: Optional[str] = None,
         limit: int = 100,
     ) -> List[Dict[str, Any]]:
         """Indexed search and filtering over complaints ordered by severity_rank ASC, created_at DESC."""
@@ -949,6 +1189,16 @@ class DatabaseManager:
                 if category_type:
                     clauses.append("LOWER(category_type) = ?")
                     params.append(category_type.strip().lower())
+                if user_id and email:
+                    clauses.append("(LOWER(user_id) = ? OR LOWER(email) = ?)")
+                    params.extend([user_id.strip().lower(), email.strip().lower()])
+                elif user_id:
+                    clauses.append("LOWER(user_id) = ?")
+                    params.append(user_id.strip().lower())
+                elif email:
+                    clauses.append("LOWER(email) = ?")
+                    params.append(email.strip().lower())
+
                 if search and search.strip():
                     q = f"%{search.strip()}%"
                     clauses.append(

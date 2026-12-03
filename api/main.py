@@ -1,7 +1,8 @@
 """
 FastAPI Backend for Rail Madad: AI-Powered Real-Time Railway Grievance Triage
 & Operations Management Platform.
-Includes Modern REST API endpoints (/api/*) and 100% Legacy Route Compatibility
+Includes Modern REST API endpoints (/api/*), Role-Based Multi-Profile Authentication
+(/api/auth/profiles, /api/auth/login), and 100% Legacy Route Compatibility
 (/cat_text, /cat_img, /add_complaint, /status, /save_changes, /static/categories.json).
 """
 
@@ -34,9 +35,9 @@ app = FastAPI(
         "Production-grade Railway Grievance Triage & Operations Management Platform "
         "with Indexed Relational SQLite Engine (B-Tree Composite Indexes), "
         "3-Node Gemini Multimodal Failover Cascade, Smart PNR Context Resolution, "
-        "and Automated Coach Incident Clustering."
+        "Role-Based Passenger & Officer Workspaces, and Automated Coach Incident Clustering."
     ),
-    version="2.0.0",
+    version="2.1.0",
 )
 
 app.add_middleware(
@@ -51,12 +52,19 @@ ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 STATIC_DIR = os.path.join(ROOT_DIR, "static")
 
 
+class AuthLoginRequest(BaseModel):
+    email: Optional[str] = None
+    password: Optional[str] = None
+    profile_id: Optional[str] = None
+
+
 class TextTriageRequest(BaseModel):
     text: str
     pnr: Optional[str] = None
 
 
 class ComplaintCreateRequest(BaseModel):
+    user_id: Optional[str] = None
     passenger_name: Optional[str] = None
     name: Optional[str] = None
     email: Optional[str] = None
@@ -105,7 +113,7 @@ def _build_health_payload() -> Dict[str, Any]:
     return {
         "status": "ok",
         "service": "Rail Madad AI Grievance Triage & Operations Platform",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "categories_loaded": len(CATEGORIES_LIST),
         "subtypes_loaded": sum(len(c["subtype"]) for c in CATEGORIES_LIST),
         "departments_loaded": len(DEPARTMENTS_LIST),
@@ -123,6 +131,29 @@ async def root_status() -> Dict[str, Any]:
 @app.get("/api/health")
 async def api_health() -> Dict[str, Any]:
     return _build_health_payload()
+
+
+@app.get("/api/auth/profiles")
+async def api_auth_profiles() -> Dict[str, Any]:
+    profiles = db_manager.list_profiles()
+    return {
+        "total": len(profiles),
+        "profiles": profiles,
+        "admins": [p for p in profiles if p["role"] == "admin"],
+        "passengers": [p for p in profiles if p["role"] == "passenger"],
+    }
+
+
+@app.post("/api/auth/login")
+async def api_auth_login(payload: AuthLoginRequest) -> Dict[str, Any]:
+    profile = db_manager.authenticate_profile(
+        email=payload.email,
+        profile_id=payload.profile_id,
+    )
+    return {
+        "success": True,
+        "profile": profile,
+    }
 
 
 @app.get("/api/taxonomy")
@@ -190,7 +221,6 @@ async def api_create_complaint(payload: ComplaintCreateRequest) -> Dict[str, Any
         or ""
     ).strip()
 
-    # Run single-pass AI triage if category/severity/department are missing
     if not data.get("category_type") and not data.get("type"):
         triaged = triage_complaint_text(raw_text, pnr=data.get("pnr"))
         data["category_type"] = triaged["type"]
@@ -226,6 +256,8 @@ async def api_list_complaints(
     department: Optional[str] = Query(default=None),
     category_type: Optional[str] = Query(default=None),
     search: Optional[str] = Query(default=None),
+    user_id: Optional[str] = Query(default=None),
+    email: Optional[str] = Query(default=None),
     limit: int = Query(default=100, ge=1, le=500),
 ) -> Dict[str, Any]:
     items = db_manager.list_complaints(
@@ -234,6 +266,8 @@ async def api_list_complaints(
         department=department,
         category_type=category_type,
         search=search,
+        user_id=user_id,
+        email=email,
         limit=limit,
     )
     return {"total": len(items), "complaints": items}

@@ -1,11 +1,12 @@
 """
-Phase 1 Verification Suite for Rail Madad:
-1. Health, Taxonomy & Relational SQL B-Tree Indexes (14 categories, 54 subtypes, 14 departments, 5 indexes)
+Phase 1 & Role-Based Multi-Profile Verification Suite for Rail Madad:
+1. Health, Taxonomy & Relational SQL B-Tree Indexes (14 categories, 54+ subtypes, 14 departments, 5 indexes)
 2. Smart PNR Context Resolution (seeded + deterministic 10-digit PNR synthesis)
 3. English & Hinglish Text Triage (/api/triage/text & /cat_text)
 4. Multimodal Image Triage (/api/triage/image & /cat_img) using generated PIL images
 5. Complaint Creation, Automated Coach Incident Clustering & SLA Escalation, and Admin Triage Override
 6. Credential Hygiene Check (confirm no hardcoded MongoDB URI in driver.py)
+7. Role-Based Multi-Profile Auth (/api/auth/profiles, /api/auth/login & user_id scoped complaints)
 """
 
 from __future__ import annotations
@@ -22,7 +23,6 @@ client = TestClient(app)
 
 
 def test_1_health_taxonomy_and_relational_sql_indexes():
-    # Verify /api/health
     res_health = client.get("/api/health")
     assert res_health.status_code == 200
     health = res_health.json()
@@ -43,7 +43,6 @@ def test_1_health_taxonomy_and_relational_sql_indexes():
     assert expected_indexes.issubset(active_indexes)
     assert health["database"]["benchmark_query_ms"] < 1.5
 
-    # Verify /api/taxonomy and /static/categories.json
     res_tax = client.get("/api/taxonomy")
     assert res_tax.status_code == 200
     tax = res_tax.json()
@@ -57,7 +56,6 @@ def test_1_health_taxonomy_and_relational_sql_indexes():
 
 
 def test_2_smart_pnr_resolution():
-    # Seeded Rajdhani PNR
     res = client.get("/api/pnr/2458916302")
     assert res.status_code == 200
     data = res.json()
@@ -68,7 +66,6 @@ def test_2_smart_pnr_resolution():
     assert "32" in data["berth"]
     assert "Kota" in data["next_station"]
 
-    # Arbitrary 10-digit PNR deterministic synthesis
     res_dyn = client.get("/api/pnr/7788990011")
     assert res_dyn.status_code == 200
     dyn = res_dyn.json()
@@ -80,7 +77,6 @@ def test_2_smart_pnr_resolution():
 
 
 def test_3_english_and_hinglish_text_triage():
-    # English Security / Theft complaint
     res_sec = client.post(
         "/api/triage/text",
         json={"text": "A person snatched my bag in coach S4", "pnr": "6729401835"},
@@ -93,7 +89,6 @@ def test_3_english_and_hinglish_text_triage():
     assert sec["severity"] in ["high", "critical"]
     assert sec["sla_minutes"] in [15, 30]
 
-    # Hinglish AC Failure complaint via modern endpoint
     res_ac = client.post(
         "/api/triage/text",
         json={"text": "Mere B4 coach mein AC bilkul kaam nahi kar raha hai", "pnr": "2458916302"},
@@ -105,7 +100,6 @@ def test_3_english_and_hinglish_text_triage():
     assert ac["department"] == "Electrical Engineering"
     assert ac["language_detected"] == "Hindi / Hinglish"
 
-    # Legacy /cat_text form submission compatibility
     res_legacy = client.post(
         "/cat_text",
         data={"text": "Mere B4 coach mein AC bilkul kaam nahi kar raha hai"},
@@ -116,7 +110,6 @@ def test_3_english_and_hinglish_text_triage():
     assert leg["subtype"] == "Air Conditioner"
     assert leg["department"] == "Electrical Engineering"
 
-    # Medical critical triage check
     res_med = client.post(
         "/api/triage/text",
         json={"text": "Passenger having severe chest pain and doctor needed urgently"},
@@ -129,13 +122,11 @@ def test_3_english_and_hinglish_text_triage():
 
 
 def test_4_multimodal_image_triage():
-    # Generate an in-memory test PIL image
     img = Image.new("RGB", (160, 160), color=(45, 95, 185))
     buf = io.BytesIO()
     img.save(buf, format="JPEG")
     image_bytes = buf.getvalue()
 
-    # 1. Modern /api/triage/image with multipart file upload
     res_img = client.post(
         "/api/triage/image",
         files={"image": ("coach_ac_vent.jpg", image_bytes, "image/jpeg")},
@@ -149,7 +140,6 @@ def test_4_multimodal_image_triage():
     assert data_img["severity"] in ["critical", "high", "medium", "low"]
     assert data_img["details"]
 
-    # 2. Legacy /cat_img with pure generated image upload
     res_legacy_img = client.post(
         "/cat_img",
         files={"image": ("test_upload.jpg", image_bytes, "image/jpeg")},
@@ -164,7 +154,6 @@ def test_4_multimodal_image_triage():
 
 
 def test_5_complaint_creation_clustering_and_admin_override():
-    # Submit two complaints for the same Train (12002) + Coach (C9) + Category (Water Availability)
     payload_1 = {
         "passenger_name": "Test Passenger One",
         "pnr": "4190827364",
@@ -189,13 +178,11 @@ def test_5_complaint_creation_clustering_and_admin_override():
     assert res2.status_code == 200
     c2 = res2.json()["complaint"]
 
-    # Confirm automated Coach Incident Clustering & SLA Escalation
     assert c2["clustered"] is True
     assert c2["cluster_id"] == c1["cluster_id"]
     assert c2["upvotes"] >= 2
     assert c2["severity_rank"] <= c1["severity_rank"]
 
-    # Admin inline update via PATCH /api/complaints/{id}
     cid = c2["complaint_id"]
     res_patch = client.patch(
         f"/api/complaints/{cid}",
@@ -212,12 +199,10 @@ def test_5_complaint_creation_clustering_and_admin_override():
     assert patched["severity"] == "critical"
     assert patched["severity_rank"] == 1
 
-    # Legacy status update via POST /status
     res_status = client.post("/status", json={"complaint_id": cid, "status": 2})
     assert res_status.status_code == 200
     assert res_status.json()["success"] is True
 
-    # Legacy save_changes via POST /save_changes
     res_save = client.post(
         "/save_changes",
         json={
@@ -230,7 +215,6 @@ def test_5_complaint_creation_clustering_and_admin_override():
     assert res_save.status_code == 200
     assert res_save.json()["success"] is True
 
-    # Verify /api/analytics reflects clusters and database stats
     res_analytics = client.get("/api/analytics")
     assert res_analytics.status_code == 200
     analytics = res_analytics.json()
@@ -244,3 +228,53 @@ def test_6_no_hardcoded_credentials_in_driver():
         content = f.read()
     assert "mongodb+srv://" not in content
     assert "m7E9EiYSSDHhI3z9" not in content
+
+
+def test_7_role_based_profiles_and_auth_login():
+    # 1. Verify GET /api/auth/profiles returns 6 pre-seeded profiles (2 admins + 4 passengers)
+    res_profiles = client.get("/api/auth/profiles")
+    assert res_profiles.status_code == 200
+    data = res_profiles.json()
+    assert data["total"] == 6
+    assert len(data["admins"]) == 2
+    assert len(data["passengers"]) == 4
+
+    # 2. Verify POST /api/auth/login for passenger Aarav Sharma
+    res_login_pass = client.post(
+        "/api/auth/login",
+        json={"email": "aarav.sharma@email.com"},
+    )
+    assert res_login_pass.status_code == 200
+    aarav = res_login_pass.json()["profile"]
+    assert aarav["id"] == "usr-aarav"
+    assert aarav["role"] == "passenger"
+    assert aarav["pnr"] == "2458916302"
+
+    # 3. Verify POST /api/auth/login for Railway Officer Vikram Rathore
+    res_login_admin = client.post(
+        "/api/auth/login",
+        json={"profile_id": "admin-1"},
+    )
+    assert res_login_admin.status_code == 200
+    vikram = res_login_admin.json()["profile"]
+    assert vikram["id"] == "admin-1"
+    assert vikram["role"] == "admin"
+
+    # 4. Verify passenger-scoped complaints query
+    res_aarav_tickets = client.get("/api/complaints?user_id=usr-aarav")
+    assert res_aarav_tickets.status_code == 200
+    aarav_tickets = res_aarav_tickets.json()["complaints"]
+    assert len(aarav_tickets) >= 2
+    assert all(t["user_id"] == "usr-aarav" for t in aarav_tickets)
+
+
+def test_8_dynamic_api_key_lookup(monkeypatch):
+    from api.services.ai_triage import _get_api_key, get_cascade_status
+
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("API_KEY", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-dynamic-gemini-key")
+
+    assert _get_api_key() == "test-dynamic-gemini-key"
+    status = get_cascade_status()
+    assert status["api_key_configured"] is True

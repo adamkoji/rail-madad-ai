@@ -169,15 +169,34 @@ def get_taxonomy_payload() -> Dict[str, Any]:
     }
 
 
+def _get_api_key() -> str:
+    """Dynamically resolves Gemini API key from environment or .env without requiring a server restart."""
+    key = (
+        os.getenv("GOOGLE_API_KEY")
+        or os.getenv("GEMINI_API_KEY")
+        or os.getenv("API_KEY")
+        or ""
+    ).strip()
+    if not key:
+        load_dotenv(override=False)
+        key = (
+            os.getenv("GOOGLE_API_KEY")
+            or os.getenv("GEMINI_API_KEY")
+            or os.getenv("API_KEY")
+            or ""
+        ).strip()
+    return key
+
+
 def get_cascade_status() -> Dict[str, Any]:
-    api_key = os.getenv("GOOGLE_API_KEY") or os.getenv("API_KEY") or ""
+    api_key = _get_api_key()
     breaker_open = time.time() < _circuit_breaker_until
     return {
         "nodes": GEMINI_CASCADE_NODES,
         "timeout_seconds_per_node": NODE_TIMEOUT_SECONDS,
         "circuit_breaker_cooldown_seconds": CIRCUIT_BREAKER_COOLDOWN_SECONDS,
         "circuit_breaker_active": breaker_open,
-        "api_key_configured": bool(api_key.strip()),
+        "api_key_configured": bool(api_key),
         "deterministic_fallback_ready": True,
         "last_active_node": _last_cascade_node,
     }
@@ -686,7 +705,7 @@ def _call_gemini_rest_cascade(
     """
     global _circuit_breaker_until, _last_cascade_node
 
-    api_key = (os.getenv("GOOGLE_API_KEY") or os.getenv("API_KEY") or "").strip()
+    api_key = _get_api_key()
     if not api_key:
         return None
 
