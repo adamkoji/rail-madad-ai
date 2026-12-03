@@ -126,7 +126,7 @@ export default function TrackTicketTab({
             return (
               <div
                 key={ticket.complaint_id}
-                className="editorial-bento rounded-[24px] p-5 space-y-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-[#FF5500]/30"
+                className="editorial-bento rounded-[24px] p-4 sm:p-6 space-y-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-[#FF5500]/30"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1.5">

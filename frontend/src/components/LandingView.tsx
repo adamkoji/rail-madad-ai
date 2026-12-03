@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -128,8 +128,34 @@ export default function LandingView({
   const [activeSolutionIdx, setActiveSolutionIdx] = useState<number>(0);
   const [isCarouselPaused, setIsCarouselPaused] = useState<boolean>(false);
   const [hoveredBarIdx, setHoveredBarIdx] = useState<number | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
+  const touchEndXRef = useRef<number | null>(null);
 
   const currentSolution = SOLUTION_TABS[activeSolutionIdx];
+
+  const handleCarouselTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    setIsCarouselPaused(true);
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+    touchEndXRef.current = null;
+  };
+
+  const handleCarouselTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    touchEndXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleCarouselTouchEnd = () => {
+    if (touchStartXRef.current !== null && touchEndXRef.current !== null) {
+      const delta = touchStartXRef.current - touchEndXRef.current;
+      if (delta > 40) {
+        handleNextSolution();
+      } else if (delta < -40) {
+        handlePrevSolution();
+      }
+    }
+    touchStartXRef.current = null;
+    touchEndXRef.current = null;
+    setIsCarouselPaused(false);
+  };
 
   // Auto-rotate carousel every 3 seconds (resets cleanly on manual click, pauses on hover)
   useEffect(() => {
@@ -204,7 +230,7 @@ export default function LandingView({
     <div className="w-full text-zinc-950 dark:text-zinc-50 transition-colors duration-300">
       {/* 1. Full-Width Hero Banner with Equal Tight 4-Side Padding */}
       <div className="w-full p-2.5 sm:p-3.5">
-        <section className="group relative flex min-h-[580px] sm:min-h-[640px] w-full flex-col justify-between overflow-hidden rounded-[28px] sm:rounded-[32px] bg-zinc-900 p-5 sm:p-8 shadow-xl">
+        <section className="group relative flex min-h-[500px] sm:min-h-[600px] w-full flex-col justify-between overflow-hidden rounded-[26px] sm:rounded-[32px] bg-zinc-900 px-5 py-6 sm:p-8 shadow-xl">
           {/* Fallback Warm Slate Gradient + Real High-Speed Train Photography */}
           <div className="absolute inset-0 bg-gradient-to-br from-zinc-900 via-zinc-800 to-stone-900" />
           <img
@@ -214,39 +240,39 @@ export default function LandingView({
           />
 
           {/* Smooth Progressive Left-Side Blur & Dark Warm Tint */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-zinc-950/88 via-zinc-950/55 to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-zinc-950/90 via-zinc-950/60 to-transparent" />
           <div className="pointer-events-none absolute inset-0 backdrop-blur-[6px] hero-left-blur" />
 
           {/* Top Spacer reserved for the Persistent Overlaid Header */}
-          <div className="relative z-10 h-16 sm:h-20" />
+          <div className="relative z-10 h-14 sm:h-20" />
 
           {/* Hero Center-Left Headline & Subtext */}
-          <div className="relative z-20 my-auto py-8 sm:py-12">
-            <h1 className="max-w-xl text-4xl font-medium leading-[1.08] tracking-tight text-white sm:text-5xl md:text-6xl">
+          <div className="relative z-20 my-auto py-6 sm:py-12">
+            <h1 className="max-w-xl text-3xl font-medium leading-[1.12] tracking-tight text-white sm:text-5xl md:text-6xl">
               Fast Onboard Help &amp;
               <br />
               Railway Support
             </h1>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-white/80 sm:text-base">
+            <p className="mt-3.5 max-w-md text-sm leading-relaxed text-white/80 sm:mt-4 sm:text-base">
               Trusted by millions of passengers and railway control rooms for
               instant onboard assistance, cleanliness, and safety support.
             </p>
           </div>
 
           {/* Hero Bottom Action Row */}
-          <div className="relative z-20 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex flex-wrap items-center gap-3">
+          <div className="relative z-20 flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={onReportIssue}
-                className="rounded-full bg-[#FF5500] px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-white shadow-lg transition-all duration-200 hover:bg-[#E04B00] hover:scale-[1.03] hover:shadow-orange-500/25 active:scale-95"
+                className="whitespace-nowrap rounded-full bg-[#FF5500] px-5 py-3 text-[11px] sm:px-6 sm:py-3.5 sm:text-xs font-semibold uppercase tracking-wider text-white shadow-lg transition-all duration-200 hover:bg-[#E04B00] hover:scale-[1.03] hover:shadow-orange-500/25 active:scale-95"
               >
                 REPORT AN ISSUE
               </button>
               <button
                 type="button"
                 onClick={onTrackComplaint}
-                className="rounded-full border border-white/25 bg-white/15 px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-white backdrop-blur-md transition-all duration-200 hover:bg-white/25 hover:scale-[1.03] active:scale-95"
+                className="whitespace-nowrap rounded-full border border-white/25 bg-white/15 px-5 py-3 text-[11px] sm:px-6 sm:py-3.5 sm:text-xs font-semibold uppercase tracking-wider text-white backdrop-blur-md transition-all duration-200 hover:bg-white/25 hover:scale-[1.03] active:scale-95"
               >
                 TRACK COMPLAINT
               </button>
@@ -259,18 +285,20 @@ export default function LandingView({
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") onQuickDemo();
               }}
-              className="flex cursor-pointer items-center gap-3 self-start rounded-full border border-white/20 bg-white/15 p-2 pr-5 backdrop-blur-xl transition-all duration-200 hover:bg-white/25 hover:scale-[1.03] active:scale-95 sm:self-auto"
+              className="flex cursor-pointer items-center gap-3 self-start rounded-full border border-white/20 bg-white/15 p-1.5 pr-4 sm:p-2 sm:pr-5 backdrop-blur-xl transition-all duration-200 hover:bg-white/25 hover:scale-[1.03] active:scale-95 sm:self-auto"
             >
               <img
                 src="https://images.unsplash.com/photo-1515165562839-978bbcf18277?auto=format&fit=crop&w=160&q=80"
                 alt="Quick Demo"
-                className="h-10 w-10 rounded-full object-cover ring-2 ring-white/30"
+                className="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover ring-2 ring-white/30"
               />
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-white">
+                <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white">
                   QUICK DEMO
                 </div>
-                <div className="text-xs text-white/75">Try sample accounts</div>
+                <div className="text-[11px] sm:text-xs text-white/75">
+                  Try sample accounts
+                </div>
               </div>
             </div>
           </div>
@@ -278,7 +306,7 @@ export default function LandingView({
       </div>
 
       {/* 2. Centered "Solutions" Seamless 3D Carousel Showcase */}
-      <section className="mx-auto max-w-[1360px] px-4 py-16 sm:px-8 sm:py-24 overflow-x-clip">
+      <section className="mx-auto max-w-[1360px] px-4 py-12 sm:px-8 sm:py-20 overflow-hidden">
         <div className="flex flex-col items-center space-y-8">
           {/* Centered "Solutions" Heading & Frosted Segmented Pill Dock */}
           <div className="flex flex-col items-center text-center space-y-5">
@@ -295,8 +323,8 @@ export default function LandingView({
               <div className="h-[3px] w-14 rounded-full bg-gradient-to-r from-[#FF5500] to-orange-300" />
             </div>
 
-            {/* Centered Frosted Glass Segmented Pill Dock */}
-            <div className="inline-flex flex-wrap justify-center sm:flex-nowrap items-center gap-1.5 rounded-3xl sm:rounded-full border border-orange-200/60 dark:border-white/10 bg-white/75 dark:bg-zinc-900/75 p-1.5 shadow-sm backdrop-blur-xl">
+            {/* Mobile & Tablet (< 1024px): Clean Single-Row Horizontal Scrollable Pill Strip */}
+            <div className="lg:hidden flex w-full max-w-[calc(100vw-2rem)] overflow-x-auto no-scrollbar items-center gap-2 pb-2 px-1">
               {SOLUTION_TABS.map((item, idx) => {
                 const isActive = idx === activeSolutionIdx;
                 return (
@@ -304,7 +332,28 @@ export default function LandingView({
                     key={item.id}
                     type="button"
                     onClick={() => setActiveSolutionIdx(idx)}
-                    className={`rounded-full px-4 py-2 text-xs sm:text-[13px] font-semibold transition-all duration-300 whitespace-nowrap ${
+                    className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-all duration-300 whitespace-nowrap ${
+                      isActive
+                        ? "bg-gradient-to-r from-[#FF5500] to-[#FF7733] text-white shadow-md shadow-orange-500/25"
+                        : "border border-orange-200/70 dark:border-white/10 bg-white/80 dark:bg-zinc-900/80 text-zinc-600 dark:text-zinc-300"
+                    }`}
+                  >
+                    {item.tabLabel}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Desktop (>= 1024px): Centered Frosted Glass Segmented Pill Dock */}
+            <div className="hidden lg:inline-flex flex-nowrap items-center gap-1.5 rounded-full border border-orange-200/60 dark:border-white/10 bg-white/75 dark:bg-zinc-900/75 p-1.5 shadow-sm backdrop-blur-xl">
+              {SOLUTION_TABS.map((item, idx) => {
+                const isActive = idx === activeSolutionIdx;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveSolutionIdx(idx)}
+                    className={`rounded-full px-4 py-2 text-[13px] font-semibold transition-all duration-300 whitespace-nowrap ${
                       isActive
                         ? "bg-gradient-to-r from-[#FF5500] to-[#FF7733] text-white shadow-md shadow-orange-500/25 scale-[1.02]"
                         : "text-zinc-600 dark:text-zinc-400 hover:-translate-y-0.5 hover:text-[#FF5500] dark:hover:text-orange-300"
@@ -317,11 +366,138 @@ export default function LandingView({
             </div>
           </div>
 
-          {/* Centered Seamless 3D Perspective Carousel Stage */}
+          {/* Mobile & Tablet (< 1024px): Hardware-Accelerated Centered Peeking Card Carousel */}
           <div
             onMouseEnter={() => setIsCarouselPaused(true)}
             onMouseLeave={() => setIsCarouselPaused(false)}
-            className="relative w-full min-h-[600px] sm:min-h-[385px] pt-2"
+            onTouchStart={handleCarouselTouchStart}
+            onTouchMove={handleCarouselTouchMove}
+            onTouchEnd={handleCarouselTouchEnd}
+            className="lg:hidden relative w-full overflow-hidden py-3"
+          >
+            <div
+              className="flex w-full items-stretch"
+              style={{
+                transform: `translate3d(calc(7% - ${activeSolutionIdx * 86}%), 0, 0)`,
+                transition: "transform 520ms cubic-bezier(0.22, 1, 0.36, 1)",
+                willChange: "transform",
+              }}
+            >
+              {SOLUTION_TABS.map((item, idx) => {
+                const isActive = idx === activeSolutionIdx;
+                return (
+                  <div key={item.id} className="w-[86%] shrink-0 px-2">
+                    <div
+                      onClick={() => {
+                        if (!isActive) setActiveSolutionIdx(idx);
+                      }}
+                      className={`h-full rounded-[28px] border bg-white/90 dark:bg-zinc-900/90 p-5 sm:p-6 backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isActive
+                          ? "scale-100 opacity-100 z-10 border-orange-200/80 dark:border-white/15 shadow-[0_20px_50px_-12px_rgba(255,85,0,0.16)]"
+                          : "scale-[0.93] opacity-50 blur-[0.5px] cursor-pointer border-orange-200/50 dark:border-white/10"
+                      }`}
+                    >
+                      <div className="flex h-full flex-col gap-5 sm:flex-row sm:gap-6">
+                        <div className="sm:w-2/5 shrink-0">
+                          <div className="relative h-48 sm:h-64 w-full overflow-hidden rounded-2xl shadow-md bg-zinc-900">
+                            <img
+                              src={item.imageUrl}
+                              alt={item.title}
+                              loading="eager"
+                              className="h-full w-full object-cover"
+                            />
+                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/75 via-orange-950/15 to-transparent" />
+                            <div className="absolute top-3 left-3 rounded-full border border-white/25 bg-zinc-950/45 px-2.5 py-1 font-mono text-[11px] font-bold text-white backdrop-blur-md">
+                              {item.number} / 04
+                            </div>
+                            <div className="absolute bottom-3 left-3 right-3">
+                              <div className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xl">
+                                {item.photoStatus}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="relative flex flex-1 flex-col justify-between sm:w-3/5 space-y-4">
+                          <div className="space-y-2">
+                            <h3 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white leading-tight">
+                              {item.title}
+                            </h3>
+                            <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                              {item.description}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap gap-2">
+                            {item.highlights.map((chip) => (
+                              <span
+                                key={chip}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-orange-200/70 dark:border-orange-500/20 bg-orange-50/80 dark:bg-orange-500/10 px-3 py-1 text-xs font-semibold text-zinc-800 dark:text-orange-100"
+                              >
+                                <Sparkles className="h-3 w-3 text-[#FF5500]" />
+                                {chip}
+                              </span>
+                            ))}
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-orange-100 dark:border-white/10 pt-4">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onReportIssue();
+                              }}
+                              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#FF5500] to-[#FF7733] px-5 py-2.5 text-xs font-semibold text-white shadow-md shadow-orange-500/25 active:scale-95"
+                            >
+                              <span>Try This Now</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                                <strong className="text-zinc-950 dark:text-white">
+                                  {item.number}
+                                </strong>{" "}
+                                / 04
+                              </span>
+                              <button
+                                type="button"
+                                aria-label="Previous solution"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handlePrevSolution();
+                                }}
+                                className="flex h-9 w-9 items-center justify-center rounded-full border border-orange-200/80 dark:border-white/15 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 active:scale-95"
+                              >
+                                <ArrowLeft className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Next solution"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleNextSolution();
+                                }}
+                                className="flex h-9 w-9 items-center justify-center rounded-full border border-orange-200/80 dark:border-white/15 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 active:scale-95"
+                              >
+                                <ArrowRight className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Desktop (>= 1024px): Centered Seamless 3D Perspective Carousel Stage */}
+          <div
+            onMouseEnter={() => setIsCarouselPaused(true)}
+            onMouseLeave={() => setIsCarouselPaused(false)}
+            className="hidden lg:block relative w-full h-[420px] overflow-hidden pt-3"
             style={{ perspective: "1600px" }}
           >
             {SOLUTION_TABS.map((item, idx) => {

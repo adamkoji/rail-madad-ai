@@ -277,30 +277,30 @@ export default function HomePage() {
       <header
         className={
           isHomeOverlay
-            ? "absolute top-0 left-0 right-0 z-40 px-7 sm:px-11 pt-7 sm:pt-10"
+            ? "absolute top-0 left-0 right-0 z-40 px-5 sm:px-11 pt-6 sm:pt-10"
             : "sticky top-0 z-40 w-full px-2.5 sm:px-3.5 pt-2.5 sm:pt-3.5"
         }
       >
         <div
-          className={`flex items-center justify-between gap-3 transition-all duration-300 ${
+          className={`flex w-full items-center justify-between gap-2 overflow-hidden transition-all duration-300 ${
             isHomeOverlay
               ? ""
-              : "rounded-[24px] border border-zinc-200/80 dark:border-zinc-800 bg-white/85 dark:bg-[#141720]/85 px-5 sm:px-7 py-3 shadow-sm backdrop-blur-xl"
+              : "rounded-[22px] sm:rounded-[24px] border border-zinc-200/80 dark:border-zinc-800 bg-white/90 dark:bg-[#141720]/90 px-3.5 sm:px-7 py-2.5 sm:py-3 shadow-sm backdrop-blur-xl"
           }`}
         >
-          {/* Left: Stylized Brand Crest Emblem + Rail Madad Wordmark */}
+          {/* Left: Compact Rail Madad Brand Wordmark */}
           <BrandLogo
             tone={isHomeOverlay ? "light" : "auto"}
             onClick={handleGoHome}
           />
 
-          {/* Right: Strictly 3 Controls ONLY (Report Issue, Login/Dashboard, Theme Switcher) */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* Right: Strictly 3 Single-Line Controls ONLY (Report Issue, Login/Dashboard, Theme Switcher) */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             {/* Control 1: Report Issue Pill */}
             <button
               type="button"
               onClick={handleReportIssueNav}
-              className="rounded-full bg-[#FF5500] px-4 sm:px-5 py-2.5 text-xs font-semibold text-white shadow-md transition-all duration-200 hover:bg-[#E04B00] hover:scale-[1.03] hover:shadow-orange-500/25 active:scale-95"
+              className="whitespace-nowrap rounded-full bg-[#FF5500] px-3 py-1.5 text-[11px] sm:px-5 sm:py-2.5 sm:text-xs font-semibold text-white shadow-md transition-all duration-200 hover:bg-[#E04B00] hover:scale-[1.03] hover:shadow-orange-500/25 active:scale-95"
             >
               Report Issue
             </button>
@@ -310,7 +310,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={handleDashboardOrLoginNav}
-                className={`inline-flex items-center gap-2 rounded-full px-4 sm:px-5 py-2.5 text-xs font-semibold shadow-sm transition-all duration-200 hover:scale-[1.03] active:scale-95 ${
+                className={`inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] sm:px-5 sm:py-2.5 sm:text-xs font-semibold shadow-sm transition-all duration-200 hover:scale-[1.03] active:scale-95 ${
                   isHomeOverlay
                     ? "bg-white text-zinc-950 hover:bg-zinc-100"
                     : activeSpaView === "dashboard"
@@ -318,14 +318,17 @@ export default function HomePage() {
                     : "border border-zinc-200 dark:border-zinc-700 bg-[#F4F5F7] dark:bg-zinc-900 text-zinc-950 dark:text-white hover:bg-zinc-200/70"
                 }`}
               >
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                <span>Dashboard · {userFirstName}</span>
+                <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+                <span>
+                  Dashboard
+                  <span className="hidden sm:inline"> · {userFirstName}</span>
+                </span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleDashboardOrLoginNav}
-                className={`rounded-full px-5 py-2.5 text-xs font-semibold shadow-sm transition-all duration-200 hover:scale-[1.03] active:scale-95 ${
+                className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[11px] sm:px-5 sm:py-2.5 sm:text-xs font-semibold shadow-sm transition-all duration-200 hover:scale-[1.03] active:scale-95 ${
                   isHomeOverlay
                     ? "bg-white text-zinc-950 hover:bg-zinc-100"
                     : "border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800"
@@ -340,7 +343,7 @@ export default function HomePage() {
               type="button"
               aria-label="Toggle Light/Dark Theme"
               onClick={() => setDarkMode((d) => !d)}
-              className={`group flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-300 hover:scale-105 active:scale-95 ${
+              className={`group flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300 hover:scale-105 active:scale-95 ${
                 isHomeOverlay
                   ? "border-white/25 bg-white/15 text-white backdrop-blur-md hover:bg-white/25"
                   : "border-zinc-200 dark:border-zinc-800 bg-[#F4F5F7] dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 hover:border-[#FF5500]/50"
@@ -348,9 +351,9 @@ export default function HomePage() {
             >
               <span className="inline-flex transition-transform duration-500 group-hover:rotate-45">
                 {darkMode ? (
-                  <Sun className="h-4 w-4 text-amber-400" />
+                  <Sun className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-amber-400" />
                 ) : (
-                  <Moon className="h-4 w-4" />
+                  <Moon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 )}
               </span>
             </button>
@@ -377,11 +380,11 @@ export default function HomePage() {
         )}
 
         {activeSpaView === "dashboard" && currentUser && (
-          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8 space-y-8">
+          <div className="mx-auto max-w-6xl px-3.5 py-5 sm:px-8 sm:py-8 space-y-6 sm:space-y-8">
             {/* Clean Dashboard Top Role Bar & Sub-Navigation Switcher */}
-            <div className="relative flex flex-col gap-3 rounded-[24px] border border-zinc-200/80 dark:border-zinc-800 bg-[#F4F5F7] dark:bg-[#141720] p-2.5 sm:flex-row sm:items-center sm:justify-between">
-              {/* Role-Specific Sub-Nav Pills */}
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="relative z-30 flex flex-col gap-2.5 rounded-[24px] border border-orange-200/60 dark:border-zinc-800 bg-white/80 dark:bg-[#141720]/90 p-3 sm:p-3.5 backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
+              {/* Role-Specific Sub-Nav Pills (Clean 2-Col Grid on Mobile) */}
+              <div className="grid grid-cols-2 w-full sm:flex sm:w-auto items-center gap-1.5">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.id;
@@ -390,50 +393,51 @@ export default function HomePage() {
                       key={item.id}
                       type="button"
                       onClick={() => setActiveTab(item.id)}
-                      className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
+                      className={`inline-flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 rounded-full px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
                         isActive
-                          ? "bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white shadow-sm"
-                          : "text-zinc-600 dark:text-zinc-400 hover:bg-white/60 dark:hover:bg-zinc-800/60 hover:text-zinc-950 dark:hover:text-white"
+                          ? "bg-[#FF5500]/10 text-zinc-950 dark:bg-zinc-900 dark:text-white shadow-xs ring-1 ring-orange-200/80 dark:ring-white/10"
+                          : "text-zinc-600 dark:text-zinc-400 hover:bg-orange-50/70 dark:hover:bg-zinc-800/60 hover:text-zinc-950 dark:hover:text-white"
                       }`}
                     >
                       <Icon
-                        className={`h-4 w-4 ${
+                        className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${
                           isActive ? "text-[#FF5500]" : "text-zinc-400"
                         }`}
                       />
-                      <span>{item.label}</span>
+                      <span className="truncate">{item.label}</span>
                     </button>
                   );
                 })}
               </div>
 
               {/* Right: Compact Switch Profile Dropdown + Sign Out */}
-              <div className="flex items-center justify-between sm:justify-end gap-2">
+              <div className="flex w-full sm:w-auto items-center justify-between sm:justify-end gap-2">
                 <div className="relative">
                   <button
                     type="button"
                     onClick={() => setProfileMenuOpen((o) => !o)}
-                    className="inline-flex items-center gap-2 rounded-full border border-zinc-200/90 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-900 dark:text-white shadow-2xs transition-all duration-200 hover:border-[#FF5500]/60"
+                    className="inline-flex items-center gap-2 rounded-full border border-orange-200/80 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-900 dark:text-white shadow-2xs transition-all duration-200 hover:border-[#FF5500]/60"
                   >
                     <span
-                      className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold text-white ${
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${
                         isAdmin ? "bg-[#FF5500]" : "bg-zinc-900 dark:bg-zinc-700"
                       }`}
                     >
                       {userInitials}
                     </span>
-                    <span className="max-w-[130px] truncate">
+                    <span className="max-w-[140px] truncate">
                       {currentUser.name}
                     </span>
                     <ChevronDown
-                      className={`h-3.5 w-3.5 text-zinc-400 transition-transform duration-200 ${
-                        profileMenuOpen ? "rotate-180" : ""
+                      className={`h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform duration-200 ${
+                        profileMenuOpen ? "rotate-180 text-[#FF5500]" : ""
                       }`}
                     />
                   </button>
 
+                  {/* Solid, Non-Transparent Popover Anchored Left on Mobile (Never Clips Off-Screen) */}
                   {profileMenuOpen && (
-                    <div className="editorial-card animate-spa-transition absolute right-0 top-12 z-50 w-72 rounded-2xl p-3.5 text-xs shadow-2xl space-y-3">
+                    <div className="animate-spa-transition absolute left-0 right-auto sm:left-auto sm:right-0 top-12 z-[100] w-[min(320px,calc(100vw-2rem))] max-h-[75vh] overflow-y-auto rounded-2xl border border-orange-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 text-xs shadow-2xl space-y-3">
                       <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
                         <span className="font-semibold text-zinc-950 dark:text-white">
                           Switch Profile
@@ -441,14 +445,14 @@ export default function HomePage() {
                         <button
                           type="button"
                           onClick={() => setProfileMenuOpen(false)}
-                          className="text-zinc-400 hover:text-zinc-600"
+                          className="rounded-full p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
                       </div>
 
                       <div className="space-y-1">
-                        <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                        <div className="px-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
                           Railway Control Room
                         </div>
                         {adminProfiles.map((adm) => (
@@ -456,14 +460,14 @@ export default function HomePage() {
                             key={adm.id}
                             type="button"
                             onClick={() => void handleLoginProfile(adm)}
-                            className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left transition-colors ${
+                            className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
                               currentUser.id === adm.id
-                                ? "bg-[#FF5500]/10 font-semibold text-[#FF5500]"
-                                : "hover:bg-[#F4F5F7] dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300"
+                                ? "bg-[#FF5500]/12 font-semibold text-[#FF5500]"
+                                : "hover:bg-orange-50 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200"
                             }`}
                           >
-                            <span>{adm.name}</span>
-                            <span className="text-[10px] opacity-75">
+                            <span className="truncate">{adm.name}</span>
+                            <span className="shrink-0 text-[10px] opacity-75">
                               {adm.badge}
                             </span>
                           </button>
@@ -471,7 +475,7 @@ export default function HomePage() {
                       </div>
 
                       <div className="space-y-1">
-                        <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                        <div className="px-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
                           Passengers
                         </div>
                         {passengerProfiles.map((pass) => (
@@ -479,14 +483,14 @@ export default function HomePage() {
                             key={pass.id}
                             type="button"
                             onClick={() => void handleLoginProfile(pass)}
-                            className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left transition-colors ${
+                            className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
                               currentUser.id === pass.id
-                                ? "bg-[#FF5500]/10 font-semibold text-[#FF5500]"
-                                : "hover:bg-[#F4F5F7] dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300"
+                                ? "bg-[#FF5500]/12 font-semibold text-[#FF5500]"
+                                : "hover:bg-orange-50 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200"
                             }`}
                           >
-                            <span>{pass.name}</span>
-                            <span className="text-[10px] opacity-75">
+                            <span className="truncate">{pass.name}</span>
+                            <span className="shrink-0 text-[10px] opacity-75">
                               {pass.badge}
                             </span>
                           </button>
@@ -499,7 +503,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-zinc-950 dark:bg-white px-3.5 py-2 text-xs font-semibold text-white dark:text-zinc-950 transition-all duration-200 hover:scale-[1.03] active:scale-95"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-zinc-950 dark:bg-white px-3.5 py-2 text-xs font-semibold text-white dark:text-zinc-950 transition-all duration-200 hover:scale-[1.03] active:scale-95"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   Sign Out

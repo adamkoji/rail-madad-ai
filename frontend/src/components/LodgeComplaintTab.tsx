@@ -481,24 +481,24 @@ export default function LodgeComplaintTab({
       {/* Main Bento Form Container */}
       <form
         onSubmit={handleSubmitComplaint}
-        className="editorial-bento rounded-[28px] p-5 sm:p-7 space-y-6"
+        className="editorial-bento rounded-[24px] sm:rounded-[28px] p-4 sm:p-6 space-y-5 sm:space-y-6"
       >
         {/* PNR Section */}
-        <section className="rounded-2xl bg-white dark:bg-zinc-900 p-5 border border-zinc-200/80 dark:border-zinc-800 space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <section className="rounded-2xl bg-white dark:bg-zinc-900 p-4 sm:p-6 border border-zinc-200/80 dark:border-zinc-800 space-y-3.5">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <label
               htmlFor="pnr-input"
               className="text-sm font-semibold text-zinc-950 dark:text-white"
             >
               Your 10-Digit PNR
             </label>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {SAMPLE_PNRS.map((chip) => (
                 <button
                   key={chip.pnr}
                   type="button"
                   onClick={() => setPnrInput(chip.pnr)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                     pnrInput === chip.pnr
                       ? "bg-[#FF5500] text-white"
                       : "bg-[#F4F5F7] dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700"
@@ -545,7 +545,7 @@ export default function LodgeComplaintTab({
         </section>
 
         {/* Issue Box */}
-        <section className="rounded-2xl bg-white dark:bg-zinc-900 p-5 border border-zinc-200/80 dark:border-zinc-800 space-y-3.5">
+        <section className="rounded-2xl bg-white dark:bg-zinc-900 p-4 sm:p-6 border border-zinc-200/80 dark:border-zinc-800 space-y-3.5">
           <label
             htmlFor="complaint-textarea"
             className="block text-sm font-semibold text-zinc-950 dark:text-white"
@@ -664,7 +664,7 @@ export default function LodgeComplaintTab({
 
         {/* Auto-Filled Details & Submit */}
         <section
-          className={`rounded-2xl bg-white dark:bg-zinc-900 p-5 border transition-colors space-y-4 ${
+          className={`rounded-2xl bg-white dark:bg-zinc-900 p-4 sm:p-6 border transition-colors space-y-4 ${
             triageHighlight
               ? "border-[#FF5500]"
               : "border-zinc-200/80 dark:border-zinc-800"

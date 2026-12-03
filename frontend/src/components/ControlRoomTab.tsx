@@ -158,7 +158,7 @@ export default function ControlRoomTab({
       </div>
 
       {/* Simple Filter Bar */}
-      <div className="editorial-bento rounded-[24px] p-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
+      <div className="editorial-bento rounded-[24px] p-4 sm:p-5 grid grid-cols-1 gap-2.5 sm:gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <CustomSelect
           ariaLabel="Filter by Status"
           value={statusFilter}
@@ -231,7 +231,7 @@ export default function ControlRoomTab({
           return (
             <div
               key={item.complaint_id}
-              className="editorial-bento rounded-[24px] p-5 space-y-3.5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-[#FF5500]/30"
+              className="editorial-bento rounded-[24px] p-4 sm:p-6 space-y-3.5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-[#FF5500]/30"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">

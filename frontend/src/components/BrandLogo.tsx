@@ -24,18 +24,18 @@ export default function BrandLogo({
     <button
       type="button"
       onClick={onClick}
-      className="group inline-flex items-baseline gap-1.5 tracking-tight text-left focus:outline-none"
+      className="group inline-flex shrink-0 items-baseline gap-1 sm:gap-1.5 whitespace-nowrap tracking-tight text-left focus:outline-none"
     >
       <span
         className={`font-extrabold tracking-tight ${textClass} ${
-          isLarge ? "text-3xl sm:text-4xl" : "text-xl sm:text-2xl"
+          isLarge ? "text-3xl sm:text-4xl" : "text-base sm:text-2xl"
         }`}
       >
         Rail
       </span>
       <span
         className={`font-serif italic font-semibold leading-none text-[#FF5500] transition-transform duration-300 group-hover:translate-x-0.5 ${
-          isLarge ? "text-4xl sm:text-5xl" : "text-2xl sm:text-3xl"
+          isLarge ? "text-4xl sm:text-5xl" : "text-xl sm:text-3xl"
         }`}
       >
         Madad
