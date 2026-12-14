@@ -4,7 +4,7 @@
 
 ### Next-Generation Multimodal Railway Grievance Triage, Live PNR Routing & Station Dispatch Platform
 
-[![Live Full-Stack App](https://img.shields.io/badge/Live_Demo-rail--madad--ai.vercel.app-FF5500?style=for-the-badge&logo=vercel&logoColor=white)]([https://rail-madad-ai.vercel.app](https://rail-madad-ai-omega.vercel.app/))
+[![Live Full-Stack App](https://img.shields.io/badge/Live_Demo-rail--madad--ai.vercel.app-FF5500?style=for-the-badge&logo=vercel&logoColor=white)](https://rail-madad-ai-omega.vercel.app/)
 [![Next.js 16.4](https://img.shields.io/badge/Next.js-16.4_(Turbopack)-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict_5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-Modern_Glass_UI-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
