@@ -17,7 +17,7 @@
 
 <br />
 
-**[🌐 Launch Live App]([https://rail-madad-ai.vercel.app](https://rail-madad-ai-omega.vercel.app/))** · **[📐 System Architecture](#interactive-system-architecture--workflows)** · **[🎭 1-Click Demo Profiles](#pre-seeded-demo-profiles-try-in-1-click)** · **[📡 API Reference](#api-endpoints-overview)** · **[🚀 Quickstart](#quickstart--deployment-guide)**
+**[🌐 Launch Live App](https://rail-madad-ai-omega.vercel.app/)** · **[📐 System Architecture](#interactive-system-architecture--workflows)** · **[🎭 1-Click Demo Profiles](#pre-seeded-demo-profiles-try-in-1-click)** · **[📡 API Reference](#api-endpoints-overview)** · **[🚀 Quickstart](#quickstart--deployment-guide)**
 
 </div>
 
