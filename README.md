@@ -271,13 +271,18 @@ npm run dev
 cd frontend && npm run build
 ```
 
-### 3. Deploy Full-Stack on Vercel (Zero Cold-Start Sleep!)
-Because the FastAPI backend is lightweight (~45MB RAM, zero heavy ML runtimes) and bundled inside `frontend/api/` with `frontend/vercel.json` and `frontend/requirements.txt`, you can deploy **both the Next.js 16 frontend and Python FastAPI backend together on Vercel Free Tier**:
+### 3. Cloud Deployment (Render Backend + Vercel Frontend)
 
+#### A. Deploy Persistent FastAPI Backend on Render (Free Tier)
+1. In **Render**, click **New → Blueprint** and connect this GitHub repository — `render.yaml` automatically configures the Python 3.11 web service (`uvicorn api.main:app --host 0.0.0.0 --port $PORT`, health check `/api/health`, `RAIL_DB_PATH=/tmp/rail_madad.db`).
+2. *(Optional)* Add `GOOGLE_API_KEY` in Render Environment Variables to enable the live 3-node Gemini cascade.
+3. Copy your deployed Render service URL (e.g., `https://rail-madad-api.onrender.com`).
+
+#### B. Deploy Next.js 16 + TypeScript Frontend on Vercel
 1. Import this repository in **Vercel** and set **Root Directory** to `frontend`.
-2. Leave `NEXT_PUBLIC_API_URL` unset — the frontend automatically routes `/api/*` requests to the same-origin Vercel Python Serverless Function (`frontend/api/index.py`).
-3. *(Optional)* Add `GOOGLE_API_KEY` under **Project Settings → Environment Variables**.
-4. Click **Deploy** — live at [rail-madad-ai.vercel.app](https://rail-madad-ai-omega.vercel.app/)!
+2. Add environment variable:
+   - `NEXT_PUBLIC_API_URL=https://rail-madad-api.onrender.com` *(your live Render URL)*
+3. Click **Deploy** — live at [rail-madad-ai-omega.vercel.app](https://rail-madad-ai-omega.vercel.app/)!
 
 ### 4. Run via Docker Compose
 ```bash

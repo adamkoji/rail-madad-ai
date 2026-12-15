@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: rail-madad-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: RAIL_DB_PATH
+        value: /tmp/rail_madad.db
+      - key: GOOGLE_API_KEY
+        sync: false

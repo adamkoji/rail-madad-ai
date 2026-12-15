@@ -24,17 +24,10 @@ import {
 } from "@/types/rail";
 
 export function getApiBase(): string {
-  const configured = (process.env.NEXT_PUBLIC_API_URL || "").trim();
-  if (configured) {
-    return configured.replace(/\/+$/, "");
-  }
-  if (typeof window !== "undefined") {
-    const host = window.location.hostname;
-    if (host !== "localhost" && host !== "127.0.0.1") {
-      return "";
-    }
-  }
-  return "http://127.0.0.1:8000";
+  return (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(
+    /\/+$/,
+    ""
+  );
 }
 
 export const API_BASE_URL: string = getApiBase();
